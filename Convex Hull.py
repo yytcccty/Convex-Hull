@@ -37,18 +37,28 @@ def simple_hull(pts):
         return [pts[0], pts[2], pts[1]]
 
 
-# ---------- 1. Graham Scan ----------
+# ---------- 1. Graham Scan (已修复) ----------
 def graham_scan(points):
     if len(points) <= 3:
         return simple_hull(points)
-    pivot = min(points, key=lambda p: (p.y, p.x))
+
+    # ★ 改动：起始点取 x 最小，其次 y 最小
+    pivot = min(points, key=lambda p: (p.x, p.y))
+
+    # ★ 修复：将 pivot 与其余点剥离，避免出现极角为负导致 pivot 不在排序第一位的 bug
+    others = [p for p in points if p is not pivot]
+    if not others:
+        return [pivot]
 
     def sort_key(p):
         return (math.atan2(p.y - pivot.y, p.x - pivot.x), dist_sq(pivot, p))
 
-    sorted_pts = sorted(points, key=sort_key)
-    stack = [sorted_pts[0], sorted_pts[1]]
-    for p in sorted_pts[2:]:
+    # 只对剩余的点进行极角排序
+    sorted_pts = sorted(others, key=sort_key)
+
+    # ★ 修复：手动将 pivot 置于栈底作为起点
+    stack = [pivot, sorted_pts[0]]
+    for p in sorted_pts[1:]:
         while len(stack) >= 2 and not left_turn(stack[-2], stack[-1], p):
             stack.pop()
         stack.append(p)
@@ -59,7 +69,10 @@ def graham_scan(points):
 def jarvis_march(points):
     if len(points) <= 3:
         return simple_hull(points)
-    start = min(points, key=lambda p: (p.y, p.x))
+
+    # ★ 改动：起始点取 x 最小，其次 y 最小
+    start = min(points, key=lambda p: (p.x, p.y))
+
     hull, cur = [], start
     while True:
         hull.append(cur)
@@ -94,12 +107,13 @@ def divide_and_conquer(points):
         while True:
             changed = False
             if cross(L[a], R[b], L[(a + 1) % len(L)]) > 0:
-                a = (a + 1) % len(L);
+                a = (a + 1) % len(L)
                 changed = True
             if cross(L[a], R[b], R[(b - 1) % len(R)]) > 0:
-                b = (b - 1) % len(R);
+                b = (b - 1) % len(R)
                 changed = True
-            if not changed: break
+            if not changed:
+                break
         upper_a, upper_b = a, b
 
         # 找下切线
@@ -107,12 +121,13 @@ def divide_and_conquer(points):
         while True:
             changed = False
             if cross(L[a], R[b], L[(a - 1) % len(L)]) < 0:
-                a = (a - 1) % len(L);
+                a = (a - 1) % len(L)
                 changed = True
             if cross(L[a], R[b], R[(b + 1) % len(R)]) < 0:
-                b = (b + 1) % len(R);
+                b = (b + 1) % len(R)
                 changed = True
-            if not changed: break
+            if not changed:
+                break
         lower_a, lower_b = a, b
 
         # 拼接
@@ -120,12 +135,14 @@ def divide_and_conquer(points):
         i = upper_a
         while True:
             result.append(L[i])
-            if i == lower_a: break
+            if i == lower_a:
+                break
             i = (i + 1) % len(L)
         i = lower_b
         while True:
             result.append(R[i])
-            if i == upper_b: break
+            if i == upper_b:
+                break
             i = (i + 1) % len(R)
         return result
 
@@ -134,12 +151,11 @@ def divide_and_conquer(points):
 
 # ---------- 耗时测量辅助函数 ----------
 def benchmark(func, points, repeat=100):
-    """运行 repeat 次，返回平均耗时（毫秒）"""
     start = time.perf_counter()
     for _ in range(repeat):
         func(points)
     end = time.perf_counter()
-    return (end - start) / repeat * 1000  # 转换为毫秒
+    return (end - start) / repeat * 1000
 
 
 # ---------- 画图（带顺序标注 + 时间显示） ----------
@@ -153,23 +169,17 @@ def plot_results(points, algorithms, title_prefix=""):
     ys_all = [p.y for p in points]
 
     for ax, (name, func) in zip(axes, algorithms):
-        # 1. 计算耗时
         avg_time = benchmark(func, points, repeat=100)
-
-        # 2. 运行一次获取凸包用于画图
         hull = func(points)
 
-        # 原始点
         ax.scatter(xs_all, ys_all, c='royalblue', s=35,
                    alpha=0.8, zorder=3, label='Points')
 
-        # 凸包边
         hx = [p.x for p in hull] + [hull[0].x]
         hy = [p.y for p in hull] + [hull[0].y]
         ax.plot(hx, hy, 'r-o', lw=2, ms=8, zorder=4,
                 label=f'Hull ({len(hull)} vertices)')
 
-        # 标注顺序
         for i, p in enumerate(hull):
             color = 'green' if i == 0 else 'darkred'
             ax.annotate(str(i), (p.x, p.y),
@@ -178,10 +188,11 @@ def plot_results(points, algorithms, title_prefix=""):
                         fontsize=12, color=color,
                         fontweight='bold', zorder=5)
 
-        # 3. 将耗时加入标题
         ax.set_title(f"{title_prefix}{name}\nAvg Time: {avg_time:.3f} ms")
         ax.set_xlabel("x")
         ax.set_ylabel("y")
+        ax.set_xlim([-0.1, 1.1])
+        ax.set_ylim([-0.1, 1.1])
         ax.set_aspect('equal')
         ax.grid(True, alpha=0.3)
         ax.legend(loc='best')
@@ -192,8 +203,8 @@ def plot_results(points, algorithms, title_prefix=""):
 
 # ---------- 主程序 ----------
 if __name__ == '__main__':
-    random.seed(42)
-    n = 10
+    random.seed(45)
+    n = 20
     points = [node() for _ in range(n)]
 
     algorithms = [
@@ -208,13 +219,10 @@ if __name__ == '__main__':
         avg_t = benchmark(func, points, repeat=100)
         print(f"{name:18s}: {len(hull):2d} 个顶点 | 平均耗时: {avg_t:.4f} ms")
 
-    # 额外的大型 Benchmark，直观展示性能差异
     print("\n=== 大样本性能测试 (n = 5000, repeat=5) ===")
     large_points = [node() for _ in range(5000)]
     for name, func in algorithms:
-        # 跑 5 次求平均
         avg_t = benchmark(func, large_points, repeat=5)
         print(f"{name:18s}: 平均耗时 {avg_t:8.2f} ms")
 
-    # 画图
     plot_results(points, algorithms)
