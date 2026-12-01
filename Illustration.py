@@ -21,7 +21,7 @@ ax.plot([pk[0], pi[0]], [pk[1], pi[1]], 'k--', lw=1.3, zorder=2)
 
 # 画点
 points = [c1, pi, pj, pk]
-labels = [r'$c_1$', r"$p'_i$", r"$p'_j$", r"$p'_k$"]
+labels = [r'$c_0$', r"$p_i$", r"$p_j$", r"$p_k$"]
 offsets = [(-0.25, -0.25), (0.15, -0.15), (0.15, 0.1), (-0.15, 0.2)]
 
 for p, label, offset in zip(points, labels, offsets):

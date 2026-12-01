@@ -30,7 +30,7 @@ def graham_scan(points):
         return [pivot]
 
     def sort_key(p):
-        return (math.atan2(p.y - pivot.y, p.x - pivot.x), dist_sq(pivot, p))
+        return math.atan2(p.y - pivot.y, p.x - pivot.x), dist_sq(pivot, p)
 
     sorted_pts = sorted(others, key=sort_key)
 
